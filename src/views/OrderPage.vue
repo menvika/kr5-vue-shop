@@ -78,7 +78,11 @@ async function submit() {
           <option v-for="p in available" :key="p.id" :value="String(p.id)">{{ p.title }}</option></select>
           <small v-if="attempted && errors.selection" id="selection-error">{{ errors.selection }}</small>
         </label>
-        <label>Комментарий <textarea id="comment" v-model="form.comment" rows="3" maxlength="300" placeholder="Например, пожелания к упаковке"></textarea><span class="muted small">{{ form.comment.length }} / 300</span></label>
+        <label>Комментарий
+          <textarea id="comment" v-model="form.comment" rows="3" maxlength="300" placeholder="Например, пожелания к упаковке" :aria-invalid="attempted && !!errors.comment" :aria-describedby="attempted && errors.comment ? 'comment-error' : undefined"></textarea>
+          <small v-if="attempted && errors.comment" id="comment-error">{{ errors.comment }}</small>
+          <span class="muted small">{{ form.comment.length }} / 300</span>
+        </label>
         <label class="check"><input id="consent" v-model="form.consent" type="checkbox" required :aria-invalid="attempted && !!errors.consent" :aria-describedby="attempted && errors.consent ? 'consent-error' : undefined">Согласен на обработку персональных данных</label>
         <small v-if="attempted && errors.consent" id="consent-error">{{ errors.consent }}</small>
         <button type="submit">{{ sending ? 'Готовим заявку…' : 'Отправить заявку' }}</button>

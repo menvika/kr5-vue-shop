@@ -1,6 +1,7 @@
 export function validateOrder(form, validSelection) {
   const errors = {}
-  if (!/^[\p{L}][\p{L} -]*$/u.test(form.name.trim()) || form.name.trim().length < 2)
+  const name = form.name.trim()
+  if (!/^\p{L}+(?:[ -]\p{L}+)*$/u.test(name) || name.length < 2)
     errors.name = 'Введите имя из двух или более букв.'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
     errors.email = 'Введите e-mail в формате name@example.ru.'
