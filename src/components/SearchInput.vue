@@ -18,6 +18,7 @@ function onInput(event) {
     <label for="search-input">{{ label }}</label>
     <input
       id="search-input"
+      name="q"
       type="search"
       autocomplete="off"
       maxlength="60"

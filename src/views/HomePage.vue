@@ -1,6 +1,5 @@
 <script setup>
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
 import ProductList from '../components/ProductList.vue'
 import SkeletonGrid from '../components/SkeletonGrid.vue'
 import ErrorMessage from '../components/ErrorMessage.vue'
@@ -16,52 +15,91 @@ const popular = computed(() =>
     'rating-desc'
   ).slice(0, 3)
 )
-
-const base = import.meta.env.BASE_URL
 </script>
 
 <template>
   <section class="hero">
-    <picture>
-      <source
-        type="image/webp"
-        :srcset="`${base}images/hero-640.webp 640w, ${base}images/hero-1200.webp 1200w`"
-        sizes="100vw"
-      />
-      <img
-        class="hero__image"
-        :src="`${base}images/hero-640.jpg`"
-        :srcset="`${base}images/hero-640.jpg 640w, ${base}images/hero-1200.jpg 1200w`"
-        sizes="100vw"
-        alt=""
-        width="1200"
-        height="800"
-        fetchpriority="high"
-      />
-    </picture>
-    <div class="hero__content">
-      <h1>Учебный интернет-магазин букетов</h1>
-      <p>
-        Одностраничное приложение на Vue 3: каталог с поиском и фильтрами, страница товара, корзина с
-        промокодами и форма заявки.
-      </p>
-      <RouterLink class="button" to="/catalog">Перейти в каталог</RouterLink>
-    </div>
+    <section class="hero-image">
+      <div class="hero-content">
+        <div class="hero-desc">
+          <h1 class="hero-title">Учебный проект интернет-магазина букетов</h1>
+          <p>
+            Учебный интернет-магазин букетов с интерактивным каталогом: поиск, фильтры,
+            сортировка, корзина, избранное и промокод. Всё работает на Vue 3.
+          </p>
+        </div>
+
+        <nav class="hero-links">
+          <ul>
+            <!-- Обычные якоря: RouterLink отметил бы все три ссылки как «текущую страницу» -->
+            <li><a href="#advantages">Преимущества</a></li>
+            <li><a href="#popular">Популярные товары</a></li>
+            <li><a href="#dopoln">Дополнительные услуги</a></li>
+          </ul>
+        </nav>
+      </div>
+    </section>
   </section>
 
-  <section class="section">
-    <h2>Популярные букеты</h2>
+  <section class="section" id="advantages">
+    <h2>Преимущества проекта</h2>
+
+    <ul class="advantages-list">
+      <li>каталог собирается из данных компонентами Vue 3;</li>
+      <li>поиск, фильтры и сортировка без перезагрузки страницы;</li>
+      <li>корзина и избранное сохраняются в localStorage;</li>
+      <li>тостики<s>🍞</s>;</li>
+      <li>форма заявки с проверкой данных и понятными сообщениями об ошибках.</li>
+    </ul>
+  </section>
+
+  <section class="section" id="popular">
+    <h2>Популярные товары</h2>
+
     <SkeletonGrid v-if="loading" :count="3" />
     <ErrorMessage v-else-if="error" :message="error" @retry="reload" />
-    <ProductList v-else :products="popular" />
+    <ProductList v-else id="popular-grid" :products="popular" />
   </section>
 
-  <section class="section">
-    <h2>Как это работает</h2>
-    <ol class="steps">
-      <li>Выберите букет в каталоге — можно искать по названию и фильтровать по категории.</li>
-      <li>Добавьте его в корзину и при желании примените промокод <strong>SPRING10</strong>.</li>
-      <li>Оформите заявку: мы проверим данные и подготовим заказ.</li>
-    </ol>
+  <section id="dopoln" class="section">
+    <h2>Дополнительные услуги</h2>
+
+    <div class="table-wrapper">
+      <table class="services-table" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Услуга</th>
+            <th role="columnheader" scope="col">Описание</th>
+            <th role="columnheader" scope="col">Цена</th>
+          </tr>
+        </thead>
+
+        <tbody role="rowgroup">
+          <tr role="row">
+            <td role="cell" data-label="Услуга">Персональная открытка</td>
+            <td role="cell" data-label="Описание">Мы напечатаем вашу подпись или послание на стильной открытке</td>
+            <td role="cell" data-label="Цена">500 ₽</td>
+          </tr>
+
+          <tr role="row">
+            <td role="cell" data-label="Услуга">Сладкий подарок</td>
+            <td role="cell" data-label="Описание">Добавим к букету конфеты, шоколад или десерт на ваш выбор</td>
+            <td role="cell" data-label="Цена">от 700 ₽</td>
+          </tr>
+
+          <tr role="row">
+            <td role="cell" data-label="Услуга">Анонимная доставка</td>
+            <td role="cell" data-label="Описание">Получатель не узнает, от кого подарок - если вы не захотите</td>
+            <td role="cell" data-label="Цена">100 ₽</td>
+          </tr>
+
+          <tr role="row">
+            <td role="cell" data-label="Услуга">Цветочная подписка</td>
+            <td role="cell" data-label="Описание">Регулярные доставки свежих букетов каждую неделю или месяц</td>
+            <td role="cell" data-label="Цена">от 2 500 ₽</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </template>

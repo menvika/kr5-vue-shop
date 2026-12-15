@@ -1,33 +1,25 @@
 <script setup>
 import { computed } from 'vue'
+import { getFallbackSrc, getSrcset } from '../utils/image'
 
 const props = defineProps({
   product: { type: Object, required: true },
-  sizes: { type: String, default: '(max-width: 599px) calc(100vw - 64px), (max-width: 1023px) 45vw, 330px' },
+  sizes: { type: String, default: '100vw' },
+  // класс для <img>: product-card__image, product-page__image, cart-item__image
+  imageClass: { type: String, default: '' },
   eager: { type: Boolean, default: false },
 })
 
-const base = import.meta.env.BASE_URL
-
-// Из массива ширин собираем srcset: «fl1-400.webp 400w, fl1-640.webp 640w, ...»
-function toSrcset(ext) {
-  const { name, widths } = props.product.image
-  return widths.map((width) => `${base}images/${name}-${width}.${ext} ${width}w`).join(', ')
-}
-
-const webpSrcset = computed(() => toSrcset('webp'))
-const jpgSrcset = computed(() => toSrcset('jpg'))
-const fallbackSrc = computed(() => {
-  const { name, widths } = props.product.image
-  const width = widths.includes(640) ? 640 : widths[widths.length - 1]
-  return `${base}images/${name}-${width}.jpg`
-})
+const webpSrcset = computed(() => getSrcset(props.product, 'webp'))
+const jpgSrcset = computed(() => getSrcset(props.product, 'jpg'))
+const fallbackSrc = computed(() => getFallbackSrc(props.product))
 </script>
 
 <template>
   <picture>
     <source type="image/webp" :srcset="webpSrcset" :sizes="sizes" />
     <img
+      :class="imageClass || undefined"
       :src="fallbackSrc"
       :srcset="jpgSrcset"
       :sizes="sizes"
@@ -35,6 +27,7 @@ const fallbackSrc = computed(() => {
       :width="product.image.width"
       :height="product.image.height"
       :loading="eager ? 'eager' : 'lazy'"
+      :fetchpriority="eager ? 'high' : undefined"
     />
   </picture>
 </template>

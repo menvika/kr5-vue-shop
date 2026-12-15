@@ -26,12 +26,30 @@ export function matchesQuery(product, query) {
     .every((word) => title.includes(word))
 }
 
-export function filterProducts(list, { query, category, onlyAvailable, onlyFavorites, favoriteIds }) {
+// Диапазон цен из полей «От» и «До». Пустое поле — граница не задана.
+// Если «От» больше «До», диапазон считается неверным и не применяется.
+export function getPriceRange({ priceFrom, priceTo }) {
+  const toNumber = (value) => {
+    if (value === '' || value === null || value === undefined) return null
+    const number = Number(value)
+    return Number.isFinite(number) ? number : null
+  }
+  const from = toNumber(priceFrom)
+  const to = toNumber(priceTo)
+  if (from !== null && to !== null && from > to) return { from: null, to: null, invalid: true }
+  return { from, to, invalid: false }
+}
+
+export function filterProducts(list, { query, category, priceFrom, priceTo, onlyAvailable, onlyFavorites, favoriteIds }) {
+  const range = getPriceRange({ priceFrom, priceTo })
+
   return list.filter((product) => {
     if (query && !matchesQuery(product, query)) return false
     if (category !== 'all' && product.category !== category) return false
     if (onlyAvailable && !product.isAvailable) return false
     if (onlyFavorites && !favoriteIds.includes(product.id)) return false
+    if (range.from !== null && product.price < range.from) return false
+    if (range.to !== null && product.price > range.to) return false
     return true
   })
 }

@@ -1,7 +1,9 @@
 <script setup>
-import { computed, reactive, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BreadcrumbNav from '../components/BreadcrumbNav.vue'
 import CatalogControls from '../components/CatalogControls.vue'
+import CatalogEmptyState from '../components/CatalogEmptyState.vue'
 import ProductList from '../components/ProductList.vue'
 import PaginationNav from '../components/PaginationNav.vue'
 import SkeletonGrid from '../components/SkeletonGrid.vue'
@@ -9,7 +11,7 @@ import ErrorMessage from '../components/ErrorMessage.vue'
 import { categories } from '../data/categories'
 import { useProducts } from '../composables/useProducts'
 import { useFavorites } from '../composables/useFavorites'
-import { filterProducts, sortProducts, paginate, sortOptions } from '../utils/productUtils'
+import { filterProducts, getPriceRange, sortProducts, paginate, sortOptions } from '../utils/productUtils'
 import { pluralize } from '../utils/format'
 
 const route = useRoute()
@@ -19,17 +21,31 @@ const { ids: favoriteIds, count: favoritesCount } = useFavorites()
 
 /* ---------- Состояние фильтров хранится в адресе страницы ---------- */
 
-const defaults = { query: '', category: 'all', sort: 'default', onlyAvailable: false, onlyFavorites: false, page: 1 }
+const defaults = {
+  query: '',
+  category: 'all',
+  sort: 'default',
+  priceFrom: '',
+  priceTo: '',
+  onlyAvailable: false,
+  onlyFavorites: false,
+  page: 1,
+}
 
 // Читаем query-параметры и проверяем каждый (адрес могут написать вручную)
 function stateFromQuery(query) {
   const first = (value) => (Array.isArray(value) ? value[0] : value)
   const category = first(query.category)
   const sort = first(query.sort)
+  const from = first(query.from)
+  const to = first(query.to)
+  const validPrice = (value) => (value !== undefined && value !== '' && Number(value) >= 0 ? String(Number(value)) : '')
   return {
     query: String(first(query.q) ?? '').slice(0, 60),
     category: categories.some((item) => item.value === category) ? category : 'all',
     sort: sortOptions.some((option) => option.value === sort) ? sort : 'default',
+    priceFrom: validPrice(from),
+    priceTo: validPrice(to),
     onlyAvailable: first(query.available) === '1',
     onlyFavorites: first(query.favorites) === '1',
     page: Math.max(1, parseInt(first(query.page), 10) || 1),
@@ -42,6 +58,8 @@ function queryFromState(state) {
   if (state.query.trim()) query.q = state.query.trim()
   if (state.category !== defaults.category) query.category = state.category
   if (state.sort !== defaults.sort) query.sort = state.sort
+  if (state.priceFrom !== '' && state.priceFrom !== null && state.priceFrom !== undefined) query.from = String(state.priceFrom)
+  if (state.priceTo !== '' && state.priceTo !== null && state.priceTo !== undefined) query.to = String(state.priceTo)
   if (state.onlyAvailable) query.available = '1'
   if (state.onlyFavorites) query.favorites = '1'
   if (state.page > 1) query.page = String(state.page)
@@ -86,6 +104,8 @@ function filterModel(key) {
 const query = filterModel('query')
 const category = filterModel('category')
 const sort = filterModel('sort')
+const priceFrom = filterModel('priceFrom')
+const priceTo = filterModel('priceTo')
 const onlyAvailable = filterModel('onlyAvailable')
 const onlyFavorites = filterModel('onlyFavorites')
 
@@ -99,6 +119,8 @@ const filtered = computed(() =>
   filterProducts(products.value, {
     query: state.query,
     category: state.category,
+    priceFrom: state.priceFrom,
+    priceTo: state.priceTo,
     onlyAvailable: state.onlyAvailable,
     onlyFavorites: state.onlyFavorites,
     favoriteIds: favoriteIds.value,
@@ -113,48 +135,78 @@ const foundText = computed(() => {
   return pageData.value.totalPages > 1 ? `${base} · страница ${pageData.value.current} из ${pageData.value.totalPages}` : base
 })
 
+// Подсказка про неверный диапазон цен
+const priceHint = computed(() =>
+  getPriceRange(state).invalid ? 'Цена «От» больше цены «До» — диапазон не учитывается.' : ''
+)
+
+// Размеры картинок для карточек каталога (карточки здесь уже, чем на главной)
+const cardSizes = '(max-width: 599px) calc(100vw - 64px), (max-width: 1023px) 45vw, 260px'
+
+// После смены страницы возвращаем читателя к началу списка
+const countBox = ref(null)
+async function changePage(number) {
+  state.page = number
+  await nextTick()
+  countBox.value?.scrollIntoView({ block: 'start' })
+}
+
 function selectCategory(value) {
   Object.assign(state, defaults, { category: value })
 }
 </script>
 
 <template>
+  <BreadcrumbNav :items="[{ label: 'Главная', to: '/' }, { label: 'Каталог' }]" />
+
   <section class="section">
     <h1>Каталог товаров</h1>
-    <p>Ищите букет по названию, выбирайте категорию и сортируйте список — страница обновляется сразу.</p>
+    <p>Ищите букет по названию, выбирайте категорию и сортируйте список — страница обновляется сразу, без перезагрузки.</p>
   </section>
 
-  <div class="catalog-layout">
+  <section class="catalog-layout">
     <aside class="catalog-filters" aria-label="Фильтры каталога">
-      <h2 class="filters-heading">Фильтры</h2>
       <CatalogControls
         v-model:query="query"
         v-model:category="category"
-        v-model:sort="sort"
+        v-model:price-from="priceFrom"
+        v-model:price-to="priceTo"
         v-model:only-available="onlyAvailable"
         v-model:only-favorites="onlyFavorites"
         :favorites-count="favoritesCount"
+        :price-hint="priceHint"
         @reset="resetFilters"
       />
     </aside>
 
-    <section class="catalog-products" aria-label="Список товаров">
+    <section class="catalog-products">
+      <div class="catalog-toolbar">
+        <h2>Список товаров</h2>
+        <div class="form-field catalog-sort">
+          <label for="sort-select">Сортировка</label>
+          <select id="sort-select" name="sort" v-model="sort">
+            <option v-for="option in sortOptions" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+        </div>
+      </div>
+
       <SkeletonGrid v-if="loading" :count="6" />
       <ErrorMessage v-else-if="error" :message="error" @retry="reload" />
       <template v-else>
-        <p class="catalog-count" role="status" aria-live="polite">{{ foundText }}</p>
-        <ProductList :products="pageData.items" @reset="resetFilters" />
+        <p ref="countBox" class="catalog-count" id="catalog-count" role="status" aria-live="polite">{{ foundText }}</p>
 
-        <!-- Быстрые кнопки категорий в пустом результате -->
-        <div v-if="sorted.length === 0" class="quick-categories">
-          <span>Посмотрите категории:</span>
-          <button v-for="item in categories" :key="item.value" class="chip" type="button" @click="selectCategory(item.value)">
-            {{ item.label }}
-          </button>
-        </div>
+        <CatalogEmptyState
+          v-if="sorted.length === 0"
+          :query="state.query"
+          @reset="resetFilters"
+          @select-category="selectCategory"
+        />
+        <ProductList v-else id="catalog-grid" :products="pageData.items" :sizes="cardSizes" />
 
-        <PaginationNav :page="pageData.current" :total-pages="pageData.totalPages" @update:page="state.page = $event" />
+        <PaginationNav :page="pageData.current" :total-pages="pageData.totalPages" @update:page="changePage" />
       </template>
     </section>
-  </div>
+  </section>
 </template>

@@ -16,3 +16,8 @@ export function formatRating(product) {
   const word = pluralize(product.reviews, ['отзыв', 'отзыва', 'отзывов'])
   return `★ ${product.rating.toFixed(1)} · ${product.reviews} ${word}`
 }
+
+// Короткий рейтинг для карточки: «★ 4.8 (23)»
+export function formatCardRating(product) {
+  return `★ ${product.rating.toFixed(1)} (${product.reviews})`
+}

@@ -24,15 +24,19 @@ public/products.json      данные каталога (мок-API)
 public/images/            изображения (jpg + webp, несколько размеров)
 src/main.js               точка входа
 src/App.vue               каркас: шапка, <RouterView>, подвал, уведомление
-src/assets/main.css       стили (Mobile First)
+src/assets/style.css      стили из КР №4 (база)
+src/assets/responsive.css адаптив из КР №4
+src/assets/vue-extras.css стили только для Vue-состояний (skeleton, ошибка, 404)
 src/router/index.js       маршруты
 src/api/                  productsApi.js (getProducts, getProductById), ordersApi.js
-src/composables/          useProducts, useCart, useFavorites, useToast
-src/utils/                форматирование, фильтрация/сортировка, итоги корзины, валидация, storage
+src/composables/          useProducts, useCart, useFavorites, useToast, useProductDialog, useAddedFlash
+src/utils/                форматирование, пути к картинкам, фильтрация/сортировка, итоги корзины, валидация, storage
 src/data/                 категории, промокоды
-src/components/           AppHeader, CatalogControls, SearchInput, ProductCard, ProductList,
-                          ProductPicture, PaginationNav, FormField, EmptyState, ErrorMessage, SkeletonGrid
-src/views/                HomePage, CatalogPage, ProductPage, OrderPage, CartPage, NotFoundPage
+src/components/           AppHeader, BreadcrumbNav, CatalogControls, CatalogEmptyState, SearchInput,
+                          ProductCard, ProductList, ProductPicture, ProductDialog, PaginationNav,
+                          FormField, AgreementField, ContactDialog, EmptyState, ErrorMessage, SkeletonGrid
+src/views/                HomePage, CatalogPage, ProductPage, DeliveryPage, ContactsPage,
+                          OrderPage, CartPage, NotFoundPage
 ```
 
 ## Маршруты
@@ -41,16 +45,23 @@ src/views/                HomePage, CatalogPage, ProductPage, OrderPage, CartPag
 | `/` | HomePage — главная |
 | `/catalog` | CatalogPage — каталог (поиск, фильтры, сортировка) |
 | `/catalog/:productId` | ProductPage — товар по параметру маршрута (`/catalog/1`; `/catalog/999` → «Товар не найден») |
+| `/delivery` | DeliveryPage — доставка и оплата (зоны, способы оплаты, FAQ) |
+| `/contacts` | ContactsPage — контакты и окно «Оставить заявку» |
 | `/order` | OrderPage — форма заявки (`/order?product=3` предвыбирает товар) |
 | `/cart` | CartPage — корзина |
 | `/:pathMatch(.*)*` | NotFoundPage — 404 |
 
 ## Компоненты
-- **AppHeader** — логотип, меню, бургер на мобильных, корзина со счётчиком.
+- **AppHeader** — логотип, меню (4 пункта), бургер на мобильных (Esc / клик вне меню закрывают), корзина со счётчиком.
+- **BreadcrumbNav** — хлебные крошки (`items`).
 - **SearchInput** — поле поиска (`modelValue` + `update:modelValue`).
-- **CatalogControls** — поиск, категория, сортировка, «только в наличии», «избранное»; пять `defineModel`, событие `reset`.
+- **CatalogControls** — сворачиваемый блок фильтров (`<details>`): поиск, категория, цена «от/до», «только в наличии», «избранное»; шесть `defineModel`, событие `reset`.
+- **CatalogEmptyState** — «Ничего не найдено» со сбросом фильтров и кнопками категорий.
 - **ProductList** — `v-for` с `:key`, пустое состояние, обработчики корзины/избранного.
-- **ProductCard** — props `product`, `isFavorite`; emit `add-to-cart`, `toggle-favorite`; ссылка «Подробнее».
+- **ProductCard** — props `product`, `isFavorite`, `sizes`; emit `add-to-cart`, `toggle-favorite`, `open-details`.
+- **ProductDialog** — модальное окно «Подробнее» на `<dialog>` (состояние в `useProductDialog`).
+- **ContactDialog** — окно обратной связи на странице «Контакты» (`v-model:open`).
+- **AgreementField** — чекбокс согласия с ошибкой.
 - **ProductPicture** — адаптивная картинка (webp/jpg, srcset).
 - **PaginationNav** — пагинация (`update:page`).
 - **FormField** — поле формы с `defineModel`, ошибкой и подсказкой (слот для `<select>`).
@@ -59,11 +70,14 @@ src/views/                HomePage, CatalogPage, ProductPage, OrderPage, CartPag
 ## Данные
 `public/products.json`: `id`, `title`, `category` (`mono|mixed|basket`), `price`, `isAvailable`, `rating`, `reviews`, `description`, `specs`, `image`. Товар №8 — «Нет в наличии».
 
+## Вёрстка из КР №4
+Разметка и стили перенесены из КР №4 (`kr4-js-shop`): шапка с бургером и четырьмя пунктами меню, главная (hero, преимущества, популярные товары, таблица услуг), каталог с фильтрами и пагинацией, окно «Подробнее», страница товара, корзина, заявка, «Доставка и оплата», «Контакты», тост с котом, подвал. Каждая страница КР №4 стала Vue-маршрутом, повторяющиеся блоки — компонентами. Файлы `style.css` и `responsive.css` взяты без изменений, кроме путей к картинкам (`../images/` → `/images/`, чтобы Vite брал их из `public/`).
+
 ## Поиск, фильтр, сортировка
-Поиск по названию (без учёта регистра), фильтр по категории, «только в наличии», «избранное», сортировка по цене и названию (на копии массива). Состояние хранится в URL (`?q=&category=&sort=&page=`), поэтому ссылку можно сохранить. Если ничего не найдено — пустое состояние с кнопкой сброса. Если данных нет совсем — приложение не падает.
+Поиск по названию (без учёта регистра), фильтр по категории и по цене («от/до»), «только в наличии», «избранное», сортировка по цене и названию (на копии массива). Состояние хранится в URL (`?q=&category=&from=&to=&sort=&page=`), поэтому ссылку можно сохранить. Если ничего не найдено — пустое состояние с кнопкой сброса. Если данных нет совсем — приложение не падает.
 
 ## Форма заявки
-Поля: имя, телефон, e-mail, букет, количество, комментарий (до 300 символов), согласие. Валидация: обязательные поля, формат e-mail и телефона, количество 1–20, согласие. Ошибки выводятся на странице (под полями и общим списком со ссылками), `alert()` не используется. Черновик сохраняется в `localStorage` (`kr5-order-draft`) и очищается после успешной отправки и по кнопке «Очистить форму». Отправка имитируется (`ordersApi.submitOrder`, 900 мс), после успеха — сообщение «Заявка подготовлена», корзина очищается.
+Поля: имя, телефон, e-mail (необязателен), букет и количество (или состав корзины), дата доставки (не в прошлом), способ получения (курьер / самовывоз), адрес (только для курьера), комментарий (до 300 символов), согласие. Валидация: обязательные поля, формат e-mail и телефона, количество 1–20, дата, адрес, согласие. Ошибки выводятся на странице (под полями и общим списком со ссылками), `alert()` не используется. Черновик сохраняется в `localStorage` (`kr5-order-draft`) и очищается после успешной отправки и по кнопке «Очистить форму». Отправка имитируется (`ordersApi.submitOrder`, 900 мс), после успеха — сообщение «Заявка подготовлена», корзина очищается.
 
 ## API / mock-слой
 `src/api/productsApi.js`: `getProducts()` и `getProductById(id)` читают `public/products.json` через `fetch`, с имитацией задержки 450 мс, кэшем и понятными ошибками (сеть, HTTP, JSON, формат). `useProducts` отдаёт `products`, `loading`, `error`, `reload`. На страницах есть skeleton-загрузка и ошибка с кнопкой «Повторить».
@@ -80,7 +94,7 @@ src/views/                HomePage, CatalogPage, ProductPage, OrderPage, CartPag
 - Деплой на GitHub Pages через GitHub Actions (`.github/workflows/deploy.yml`, `404.html` для SPA-маршрутов).
 
 ## Как проверить
-Откройте: `/`, `/catalog`, `/catalog/1`, `/catalog/999`, `/order`, `/cart`, `/unknown-page`. Консоль браузера без ошибок и предупреждений.
+Откройте: `/`, `/catalog`, `/catalog/1`, `/catalog/999`, `/delivery`, `/contacts`, `/order`, `/cart`, `/unknown-page`. Консоль браузера без ошибок и предупреждений.
 
 ## Контрольные вопросы (кратко)
 

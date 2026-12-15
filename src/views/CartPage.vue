@@ -1,6 +1,7 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import BreadcrumbNav from '../components/BreadcrumbNav.vue'
 import SkeletonGrid from '../components/SkeletonGrid.vue'
 import ErrorMessage from '../components/ErrorMessage.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -40,9 +41,12 @@ function onRemovePromo() {
   promoMessage.value = { text: 'Промокод удалён', ok: true }
 }
 
-function onRemove(product) {
+async function onRemove(product) {
   removeFromCart(product.id)
   showToast(`«${product.title}» удалён из корзины`)
+  // фокус не должен пропадать: переносим его на кнопки следующей строки
+  await nextTick()
+  document.querySelector('.cart-item .qty__button')?.focus()
 }
 
 // Очистка в два шага вместо confirm()
@@ -65,6 +69,8 @@ function onClear() {
 </script>
 
 <template>
+  <BreadcrumbNav :items="[{ label: 'Главная', to: '/' }, { label: 'Корзина' }]" />
+
   <section class="section cart-page">
     <h1>Корзина</h1>
 
@@ -76,11 +82,9 @@ function onClear() {
     </EmptyState>
 
     <div v-else class="cart-layout">
-      <ul class="cart-list" aria-label="Товары в корзине">
-        <li v-for="line in lines" :key="line.product.id" class="cart-item">
-          <RouterLink :to="`/catalog/${line.product.id}`" class="cart-item__image" tabindex="-1" aria-hidden="true">
-            <ProductPicture :product="line.product" sizes="88px" />
-          </RouterLink>
+      <ul class="cart-list" id="cart-list" aria-label="Товары в корзине">
+        <li v-for="line in lines" :key="line.product.id" class="cart-item" :data-id="line.product.id">
+          <ProductPicture :product="line.product" sizes="88px" image-class="cart-item__image" />
 
           <div class="cart-item__info">
             <h3 class="cart-item__title">
@@ -91,16 +95,16 @@ function onClear() {
 
           <div class="qty" role="group" :aria-label="`Количество: ${line.product.title}`">
             <button type="button" class="qty__button" :aria-label="`Уменьшить количество: ${line.product.title}`" @click="changeQuantity(line.product.id, -1)">−</button>
-            <output class="qty__value">{{ line.qty }}</output>
+            <output class="qty__value" :aria-label="`Количество: ${line.qty}`">{{ line.qty }}</output>
             <button type="button" class="qty__button" :aria-label="`Увеличить количество: ${line.product.title}`" @click="changeQuantity(line.product.id, 1)">+</button>
           </div>
 
           <strong class="cart-item__sum">{{ formatPrice(line.product.price * line.qty) }}</strong>
-          <button type="button" class="link-button" :aria-label="`Удалить из корзины: ${line.product.title}`" @click="onRemove(line.product)">Удалить</button>
+          <button type="button" class="cart-item__remove" :aria-label="`Удалить из корзины: ${line.product.title}`" @click="onRemove(line.product)">Удалить</button>
         </li>
       </ul>
 
-      <aside class="cart-summary" aria-label="Итого">
+      <aside class="cart-summary" id="cart-summary" aria-label="Итого">
         <h2>Ваш заказ</h2>
         <dl class="cart-summary__rows">
           <div><dt>Товаров</dt><dd>{{ totalCount }} {{ pluralize(totalCount, ['товар', 'товара', 'товаров']) }}</dd></div>
@@ -109,19 +113,18 @@ function onClear() {
           <div class="cart-summary__total"><dt>Итого</dt><dd>{{ formatPrice(totals.total) }}</dd></div>
         </dl>
 
-        <form class="promo-form" @submit.prevent="onApplyPromo">
+        <form class="promo-form" id="promo-form" action="#" novalidate @submit.prevent="onApplyPromo">
           <label for="promo-input">Промокод</label>
           <div class="promo-form__row">
-            <input id="promo-input" v-model="promoInput" type="text" autocomplete="off" maxlength="20" placeholder="SPRING10" />
+            <input id="promo-input" v-model="promoInput" name="promo" type="text" autocomplete="off" maxlength="20" placeholder="SPRING10" />
             <button class="button" type="submit">Применить</button>
           </div>
-          <p class="promo-form__hint">Попробуйте SPRING10 или FLOWERS500 (от 5000 руб.).</p>
-          <p class="promo-form__message" :class="{ 'is-error': !promoMessage.ok }" role="status" aria-live="polite">
+          <p class="promo-form__message" :class="{ 'is-error': totals.note || !promoMessage.ok }" role="status" aria-live="polite">
             {{ totals.note || promoMessage.text }}
           </p>
           <p v-if="promoCode" class="promo-form__applied">
-            Промокод {{ promoCode }}: {{ promoCodes[promoCode].label }}
-            <button type="button" class="link-button" @click="onRemovePromo">Убрать</button>
+            <span>Промокод {{ promoCode }}: {{ promoCodes[promoCode].label }}</span>
+            <button class="link-button" type="button" @click="onRemovePromo">Убрать</button>
           </p>
         </form>
 

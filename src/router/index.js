@@ -18,6 +18,18 @@ const routes = [
     meta: { title: 'Товар' },
   },
   {
+    path: '/delivery',
+    name: 'delivery',
+    component: () => import('../views/DeliveryPage.vue'),
+    meta: { title: 'Доставка и оплата' },
+  },
+  {
+    path: '/contacts',
+    name: 'contacts',
+    component: () => import('../views/ContactsPage.vue'),
+    meta: { title: 'Контакты' },
+  },
+  {
     path: '/order',
     name: 'order',
     component: () => import('../views/OrderPage.vue'),
@@ -43,6 +55,8 @@ const router = createRouter({
   routes,
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
+    // якоря вида #advantages на главной и #main у ссылки «Перейти к основному содержимому»
+    if (to.hash) return { el: to.hash, top: 0 }
     // смена фильтров в каталоге (?q=...) не должна прокручивать страницу вверх
     if (to.path === from.path) return false
     return { top: 0 }

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import BreadcrumbNav from '../components/BreadcrumbNav.vue'
 import ProductPicture from '../components/ProductPicture.vue'
 import ProductList from '../components/ProductList.vue'
 import SkeletonGrid from '../components/SkeletonGrid.vue'
@@ -60,6 +61,12 @@ async function load() {
 // При переходе с одного товара на другой компонент не пересоздаётся, поэтому следим за параметром
 watch(() => route.params.productId, load, { immediate: true })
 
+const crumbs = computed(() => [
+  { label: 'Главная', to: '/' },
+  { label: 'Каталог', to: '/catalog' },
+  { label: product.value ? product.value.title : loading.value || error.value ? 'Товар' : 'Товар не найден' },
+])
+
 const safeQuantity = computed(() => Math.max(1, Math.min(Number(quantity.value) || 1, MAX_QTY)))
 
 function onAdd() {
@@ -75,42 +82,37 @@ function onToggleFavorite() {
 </script>
 
 <template>
-  <nav class="breadcrumbs" aria-label="Хлебные крошки">
-    <RouterLink to="/">Главная</RouterLink>
-    <span aria-hidden="true">/</span>
-    <RouterLink to="/catalog">Каталог</RouterLink>
-    <span aria-hidden="true">/</span>
-    <span aria-current="page">{{ product ? product.title : 'Товар' }}</span>
-  </nav>
+  <BreadcrumbNav :items="crumbs" />
 
   <SkeletonGrid v-if="loading" :count="1" />
   <ErrorMessage v-else-if="error" :message="error" @retry="load" />
 
   <!-- Несуществующий товар: /catalog/999 -->
-  <div v-else-if="!product" class="empty-state">
-    <h1 class="empty-state__title">Товар не найден</h1>
-    <p>Возможно, ссылка устарела. Выберите букет в каталоге.</p>
-    <div class="empty-state__actions">
-      <RouterLink class="button" to="/catalog">Назад в каталог</RouterLink>
+  <article v-else-if="!product" class="section">
+    <div class="empty-state">
+      <h1 class="empty-state__title">Товар не найден</h1>
+      <p>Возможно, ссылка устарела. Выберите букет в каталоге.</p>
+      <RouterLink class="button" to="/catalog">Перейти в каталог</RouterLink>
     </div>
-  </div>
+  </article>
 
   <template v-else>
-    <article class="product-page">
+    <article class="section product-page" id="product-root">
       <div class="product-page__media">
         <ProductPicture
           :product="product"
+          image-class="product-page__image"
           sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1023px) 45vw, 520px"
           eager
         />
       </div>
 
       <div class="product-page__info">
-        <p class="eyebrow">{{ getCategoryLabel(product.category) }}</p>
+        <p class="dialog-eyebrow">{{ getCategoryLabel(product.category) }}</p>
         <h1>{{ product.title }}</h1>
         <p class="product-page__rating">{{ formatRating(product) }}</p>
         <p class="product-page__price">{{ formatPrice(product.price) }}</p>
-        <p class="stock" :class="{ 'is-out': !product.isAvailable }">
+        <p class="product-page__stock" :class="{ 'is-out': !product.isAvailable }">
           {{ product.isAvailable ? 'В наличии' : 'Нет в наличии' }}
         </p>
         <p>{{ product.description }}</p>
@@ -141,6 +143,7 @@ function onToggleFavorite() {
           >
             Заказать
           </RouterLink>
+          <a v-else class="button button--outline" aria-disabled="true">Заказать</a>
           <button
             class="favorite-button favorite-button--inline"
             :class="{ 'is-active': isFavorite(product.id) }"
@@ -149,21 +152,15 @@ function onToggleFavorite() {
             :aria-label="`В избранное: ${product.title}`"
             @click="onToggleFavorite"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"
-              />
-            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-heart"></use></svg>
           </button>
         </div>
-
-        <p><RouterLink to="/catalog">← Назад в каталог</RouterLink></p>
       </div>
     </article>
 
-    <section class="section">
+    <section class="section" id="similar">
       <h2>Похожие букеты</h2>
-      <ProductList :products="similar" />
+      <ProductList id="similar-grid" :products="similar" />
     </section>
   </template>
 </template>

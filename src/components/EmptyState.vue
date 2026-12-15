@@ -9,8 +9,6 @@ defineProps({
   <div class="empty-state">
     <h2 class="empty-state__title">{{ title }}</h2>
     <p v-if="text">{{ text }}</p>
-    <div class="empty-state__actions">
-      <slot />
-    </div>
+    <slot />
   </div>
 </template>

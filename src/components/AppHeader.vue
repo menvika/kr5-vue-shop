@@ -1,10 +1,14 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useCart } from '../composables/useCart'
+import { pluralize } from '../utils/format'
 
 const { count } = useCart()
 const route = useRoute()
+
+const nav = ref(null)
+const toggle = ref(null)
 const menuOpen = ref(false)
 
 // При переходе на другую страницу меню на телефоне закрывается
@@ -14,28 +18,47 @@ watch(
     menuOpen.value = false
   }
 )
+
+// Esc закрывает меню и возвращает фокус на кнопку
+function onKeydown(event) {
+  if (event.key === 'Escape' && menuOpen.value) {
+    menuOpen.value = false
+    toggle.value?.focus()
+  }
+}
+
+// Клик вне меню закрывает его
+function onDocumentClick(event) {
+  if (nav.value && !nav.value.contains(event.target)) menuOpen.value = false
+}
+
+// На широком экране меню всегда раскрыто, поэтому «открытое» состояние сбрасываем
+const wide = window.matchMedia('(min-width: 768px)')
+function onBreakpointChange() {
+  menuOpen.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onKeydown)
+  document.addEventListener('click', onDocumentClick)
+  wide.addEventListener('change', onBreakpointChange)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('click', onDocumentClick)
+  wide.removeEventListener('change', onBreakpointChange)
+})
 </script>
 
 <template>
-  <header class="site-header">
-    <nav class="site-nav" aria-label="Основная навигация">
-      <RouterLink class="site-logo" to="/" aria-label="FL — на главную">FL</RouterLink>
-
-      <div class="site-nav__actions">
-        <RouterLink
-          class="icon-button cart-link"
-          to="/cart"
-          :aria-label="count > 0 ? `Корзина: ${count} шт.` : 'Корзина'"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="9" cy="21" r="1" />
-            <circle cx="19" cy="21" r="1" />
-            <path d="M2.5 3h2l2.4 12.4a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6" />
-          </svg>
-          <span v-if="count > 0" class="cart-badge">{{ count }}</span>
-        </RouterLink>
+  <header>
+    <div class="site-header">
+      <nav ref="nav" class="site-nav is-collapsible" :class="{ 'is-open': menuOpen }" aria-label="Основная навигация">
+        <RouterLink class="site-logo" to="/" aria-label="FL — на главную">FL</RouterLink>
 
         <button
+          ref="toggle"
           class="nav-toggle"
           type="button"
           :aria-expanded="menuOpen"
@@ -45,13 +68,26 @@ watch(
           <span class="nav-toggle__bars" aria-hidden="true"></span>
           <span>Меню</span>
         </button>
-      </div>
 
-      <ul id="site-menu" class="site-nav__list" :class="{ 'is-open': menuOpen }">
-        <li><RouterLink to="/">Главная</RouterLink></li>
-        <li><RouterLink to="/catalog">Каталог</RouterLink></li>
-        <li><RouterLink to="/cart">Корзина</RouterLink></li>
-      </ul>
-    </nav>
+        <ul class="site-nav__list" id="site-menu">
+          <li><RouterLink to="/">Главная</RouterLink></li>
+          <li><RouterLink to="/catalog">Каталог</RouterLink></li>
+          <li><RouterLink to="/delivery">Доставка и оплата</RouterLink></li>
+          <li><RouterLink to="/contacts">Контакты</RouterLink></li>
+        </ul>
+
+        <div class="site-nav__actions">
+          <RouterLink
+            class="cart-button cart-button--header"
+            id="header-basket"
+            to="/cart"
+            :aria-label="count > 0 ? `Корзина: ${count} ${pluralize(count, ['товар', 'товара', 'товаров'])}` : 'Корзина'"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-cart"></use></svg>
+            <span v-if="count > 0" class="cart-badge">{{ count }}</span>
+          </RouterLink>
+        </div>
+      </nav>
+    </div>
   </header>
 </template>
