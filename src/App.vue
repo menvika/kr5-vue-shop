@@ -1,13 +1,26 @@
 <script setup>
-import { onMounted } from 'vue'
+import { RouterView } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
-import { loadCatalog, notice } from './store/shop'
-onMounted(loadCatalog)
+import { useToast } from './composables/useToast'
+
+const { message } = useToast()
 </script>
+
 <template>
-  <a class="skip" href="#main">К содержанию</a>
+  <a class="skip-link" href="#main">Перейти к основному содержимому</a>
   <AppHeader />
-  <main id="main" class="wrap"><RouterView :key="$route.path" /></main>
-  <footer><div class="wrap"><span class="signature">FL</span><span>Цветочная студия</span><RouterLink to="/order">Оставить заявку ↗</RouterLink></div></footer>
-  <div role="status" class="toast" :class="{ visible: notice }">{{ notice }}</div>
+
+  <main id="main" tabindex="-1">
+    <RouterView />
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 Учебный проект. Все права защищены.</p>
+    <p>Дисциплина: Фронтенд и бэкенд разработка · КР №5 (Vue 3)</p>
+  </footer>
+
+  <!-- Всплывающее сообщение (например, «Товар добавлен в корзину») -->
+  <div class="toast" :class="{ 'is-visible': message }" role="status" aria-live="polite">
+    {{ message }}
+  </div>
 </template>

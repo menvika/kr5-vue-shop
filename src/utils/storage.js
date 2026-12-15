@@ -1,16 +1,25 @@
-export function readSaved(key, fallback) {
+// Безопасная работа с localStorage: данные из хранилища считаем недоверенными.
+export function readStorage(key, fallback) {
   try {
-    return JSON.parse(localStorage.getItem('fl.kr5.' + key)) ?? fallback
+    const raw = localStorage.getItem(key)
+    return raw === null ? fallback : JSON.parse(raw)
   } catch {
     return fallback
   }
 }
 
-export function save(key, value) {
+export function writeStorage(key, value) {
   try {
-    if (value === null) localStorage.removeItem('fl.kr5.' + key)
-    else localStorage.setItem('fl.kr5.' + key, JSON.stringify(value))
+    localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    // При недоступном хранилище магазин продолжает работать в памяти.
+    // приватный режим или переполненное хранилище — не критично
+  }
+}
+
+export function removeStorage(key) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // ignore
   }
 }
